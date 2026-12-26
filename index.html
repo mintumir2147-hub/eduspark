@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduSpark - Online Courses, Test Prep & Projects</title>
+  <meta name="description" content="EduSpark offers affordable online courses, coding projects, and test preparation packages for students.">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; text-align: center; background: #f4f8ff; }
+    header, footer { background: #0056b3; color: white; padding: 15px; }
+    .grid { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 15px; }
+    .card { background: white; padding: 15px; border-radius: 10px; width: 185px; border: 1px solid #ddd; }
+    .btn { background: #28a745; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    #checkout { display: none; background: #fff3cd; padding: 15px; margin: 15px auto; max-width: 320px; border-radius: 8px; border: 1px solid #ffeeba; }
+    input { width: 90%; padding: 8px; margin: 5px 0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 style="margin:0; font-size:28px;">EduSpark</h1>
+    <p>Learn Faster. Study Smarter.</p>
+  </header>
+
+  <h3>Courses, Test Prep & Projects</h3>
+  <div class="grid">
+    <div class="card"><h4>Web Dev</h4><p>HTML, CSS & JS</p></div>
+    <div class="card"><h4>Test Prep</h4><p>1,500+ Practice Tests</p><button class="btn" onclick="alert('Starting EduSpark Mock Test!')">Start Test</button></div>
+    <div class="card"><h4>Projects</h4><p>Build Real Apps</p><button class="btn" onclick="alert('Opening EduSpark Projects!')">Explore</button></div>
+  </div>
+
+  <h3>Buying Packages</h3>
+  <div class="grid">
+    <div class="card"><h4>Basic</h4><p><b>₹299/mo</b></p><button class="btn" onclick="openBuy('Basic - ₹299/mo')">Buy Now</button></div>
+    <div class="card" style="border:2px solid #0056b3;"><h4>Pro (Popular)</h4><p><b>₹599/mo</b></p><button class="btn" onclick="openBuy('Pro - ₹599/mo')">Buy Now</button></div>
+    <div class="card"><h4>Yearly</h4><p><b>₹4,999/yr</b></p><button class="btn" onclick="openBuy('Yearly - ₹4,999/yr')">Buy Now</button></div>
+  </div>
+
+  <!-- Working Buy / Enrollment Box -->
+  <div id="checkout">
+    <h4 id="selected-plan" style="margin:0 0 8px;"></h4>
+    <input type="text" id="uname" placeholder="Enter Your Name" required>
+    <input type="email" id="uemail" placeholder="Enter Your Email" required>
+    <button class="btn" onclick="confirmOrder()">Confirm Purchase</button>
+  </div>
+
+  <footer><p>&copy; 2027 EduSpark. All rights reserved.</p></footer>
+
+  <script>
+    function openBuy(plan) {
+      document.getElementById('selected-plan').textContent = 'Selected: ' + plan;
+      document.getElementById('checkout').style.display = 'block';
+    }
+    function confirmOrder() {
+      const name = document.getElementById('uname').value;
+      if (!name) return alert('Please enter your name!');
+      alert('Thank you, ' + name + '! Your EduSpark package request is confirmed.');
+      document.getElementById('checkout').style.display = 'none';
+    }
+  </script>
+
+</body>
+</html>
