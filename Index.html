@@ -1,19 +1,19 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Neon Brick Breaker - HTML5 Game</title>
+  <title>Neon Brick Breaker - Cyberpunk Edition</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: Arial, sans-serif;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       user-select: none;
     }
     body {
-      background: #0f172a;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090514 70%, #030108 100%);
       color: #f8fafc;
       display: flex;
       flex-direction: column;
@@ -21,30 +21,46 @@
       justify-content: center;
       min-height: 100vh;
       padding: 12px;
+      overflow-x: hidden;
     }
     h1 {
-      font-size: 22px;
-      margin-bottom: 8px;
-      color: #38bdf8;
-      letter-spacing: 1px;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      color: #00f3ff;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-shadow: 0 0 8px #00f3ff, 0 0 20px #00f3ff, 0 0 35px #bc13fe;
+      text-align: center;
     }
     .hud {
       display: flex;
       justify-content: space-between;
       width: 100%;
       max-width: 420px;
-      background: #1e293b;
-      padding: 10px 16px;
-      border-radius: 10px 10px 0 0;
-      border: 1px solid #334155;
-      font-weight: bold;
-      font-size: 15px;
+      background: rgba(15, 10, 35, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 12px 18px;
+      border-radius: 14px 14px 0 0;
+      border: 1px solid rgba(0, 243, 255, 0.4);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.4);
+      box-shadow: 0 -4px 20px rgba(0, 243, 255, 0.15);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .hud span span {
+      color: #ff007f;
+      text-shadow: 0 0 8px #ff007f;
+      font-size: 16px;
     }
     canvas {
-      background: #020617;
-      border: 1px solid #334155;
+      background: #060212;
+      border: 1px solid rgba(0, 243, 255, 0.4);
       border-top: none;
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 14px 14px;
+      box-shadow: 0 10px 35px rgba(188, 19, 254, 0.25), inset 0 0 25px rgba(0, 243, 255, 0.1);
       width: 100%;
       max-width: 420px;
       height: auto;
@@ -52,34 +68,42 @@
       touch-action: none;
     }
     .controls {
-      margin-top: 12px;
+      margin-top: 14px;
       display: flex;
-      gap: 10px;
+      gap: 12px;
     }
     button {
-      background: #04AA6D;
-      color: white;
-      border: none;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: bold;
+      background: linear-gradient(135deg, #ff007f 0%, #7928ca 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 11px 24px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
       cursor: pointer;
+      box-shadow: 0 0 15px rgba(255, 0, 127, 0.6);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:hover {
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.8);
     }
     button:active {
-      transform: scale(0.97);
+      transform: scale(0.95);
     }
     .tip {
-      margin-top: 10px;
-      font-size: 13px;
-      color: #94a3b8;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #a5b4fc;
       text-align: center;
+      letter-spacing: 0.5px;
     }
   </style>
 </head>
 <body>
 
-  <h1>NEON BRICK BREAKER</h1>
+  <h1>NEON BREAKER</h1>
 
   <div class="hud">
     <span>Score: <span id="scoreText">0</span></span>
@@ -90,9 +114,10 @@
   <canvas id="gameCanvas" width="420" height="520"></canvas>
 
   <div class="controls">
-    <button id="restartBtn">Restart Game</button>
+    <button id="restartBtn">Restart System</button>
+    <button id="soundBtn">Sound: ON</button>
   </div>
-  <p class="tip">Drag your finger on the screen (or use Left/Right arrows) to move the paddle.</p>
+  <p class="tip">Slide finger or use Left / Right arrows to control the laser paddle.</p>
 
   <script>
     var canvas = document.getElementById("gameCanvas");
@@ -104,20 +129,48 @@
     var gameOver = false;
     var rightPressed = false;
     var leftPressed = false;
+    var soundEnabled = true;
+
+    // Visual FX states
+    var particles = [];
+    var trail = [];
+    var shakeTime = 0;
+    var gridOffset = 0;
+
+    // Simple Synth Sound Generator
+    var audioCtx = null;
+    function playTone(freq, type, duration) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
 
     var paddle = {
-      width: 85,
+      width: 90,
       height: 12,
-      x: (canvas.width - 85) / 2,
-      speed: 7
+      x: (canvas.width - 90) / 2,
+      speed: 7.5
     };
 
     var ball = {
       x: canvas.width / 2,
-      y: canvas.height - 40,
-      radius: 8,
-      dx: 3.5,
-      dy: -3.5
+      y: canvas.height - 45,
+      radius: 7,
+      dx: 3.6,
+      dy: -3.6
     };
 
     var brickRowCount = 5;
@@ -125,19 +178,42 @@
     var brickWidth = 56;
     var brickHeight = 18;
     var brickPadding = 8;
-    var brickOffsetTop = 40;
+    var brickOffsetTop = 44;
     var brickOffsetLeft = 22;
-    var colors = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#38bdf8"];
+
+    // Cyberpunk neon palette
+    var colors = [
+      { fill: "#ff007f", glow: "#ff007f" }, // Hot Pink
+      { fill: "#bc13fe", glow: "#bc13fe" }, // Electric Purple
+      { fill: "#00f3ff", glow: "#00f3ff" }, // Cyber Cyan
+      { fill: "#00ff87", glow: "#00ff87" }, // Neon Mint
+      { fill: "#ffe600", glow: "#ffe600" }  // Laser Yellow
+    ];
 
     var bricks = [];
 
     function initBricks() {
       bricks = [];
-      for (var c = 0; c !== brickColumnCount; c++) {
+      for (var c = 0; c < brickColumnCount; c++) {
         bricks[c] = [];
-        for (var r = 0; r !== brickRowCount; r++) {
+        for (var r = 0; r < brickRowCount; r++) {
           bricks[c][r] = { x: 0, y: 0, status: 1 };
         }
+      }
+    }
+
+    function spawnParticles(x, y, color) {
+      for (var i = 0; i < 14; i++) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 1 + Math.random() * 3.5;
+        particles.push({
+          x: x,
+          y: y,
+          dx: Math.cos(angle) * speed,
+          dy: Math.sin(angle) * speed,
+          life: 1,
+          color: color
+        });
       }
     }
 
@@ -150,10 +226,11 @@
     function resetBallAndPaddle() {
       paddle.x = (canvas.width - paddle.width) / 2;
       ball.x = canvas.width / 2;
-      ball.y = canvas.height - 40;
-      var speedBoost = 1 + (level - 1) * 0.15;
-      ball.dx = 3.5 * speedBoost * (Math.random() > 0.5 ? 1 : -1);
-      ball.dy = -3.5 * speedBoost;
+      ball.y = canvas.height - 45;
+      trail = [];
+      var speedBoost = 1 + (level - 1) * 0.14;
+      ball.dx = 3.6 * speedBoost * (Math.random() > 0.5 ? 1 : -1);
+      ball.dy = -3.6 * speedBoost;
     }
 
     function restartGame() {
@@ -161,9 +238,11 @@
       lives = 3;
       level = 1;
       gameOver = false;
+      particles = [];
       initBricks();
       resetBallAndPaddle();
       updateHUD();
+      playTone(520, "sine", 0.15);
     }
 
     document.addEventListener("keydown", function(e) {
@@ -182,7 +261,7 @@
       var relativeX = (clientX - rect.left) * scaleX;
       paddle.x = relativeX - paddle.width / 2;
       if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
-      if (0 > paddle.x) paddle.x = 0;
+      if (paddle.x < 0) paddle.x = 0;
     }
 
     canvas.addEventListener("mousemove", function(e) {
@@ -197,11 +276,15 @@
     }, { passive: false });
 
     document.getElementById("restartBtn").onclick = restartGame;
+    document.getElementById("soundBtn").onclick = function() {
+      soundEnabled = !soundEnabled;
+      this.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    };
 
     function collisionDetection() {
       var activeBricks = 0;
-      for (var c = 0; c !== brickColumnCount; c++) {
-        for (var r = 0; r !== brickRowCount; r++) {
+      for (var c = 0; c < brickColumnCount; c++) {
+        for (var r = 0; r < brickRowCount; r++) {
           var b = bricks[c][r];
           if (b.status === 1) {
             activeBricks++;
@@ -212,6 +295,10 @@
               b.status = 0;
               score += 10;
               activeBricks--;
+              shakeTime = 6;
+              var theme = colors[r % colors.length];
+              spawnParticles(b.x + brickWidth / 2, b.y + brickHeight / 2, theme.fill);
+              playTone(440 + r * 60, "triangle", 0.09);
               updateHUD();
             }
           }
@@ -219,109 +306,33 @@
       }
       if (activeBricks === 0) {
         level++;
+        playTone(660, "sine", 0.25);
         initBricks();
         resetBallAndPaddle();
         updateHUD();
       }
     }
 
+    function drawSynthGrid() {
+      gridOffset = (gridOffset + 0.4) % 30;
+      ctx.strokeStyle = "rgba(188, 19, 254, 0.14)";
+      ctx.lineWidth = 1;
+      for (var x = 0; x <= canvas.width; x += 30) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (var y = gridOffset; y <= canvas.height; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+    }
+
     function drawBricks() {
-      for (var c = 0; c !== brickColumnCount; c++) {
-        for (var r = 0; r !== brickRowCount; r++) {
+      for (var c = 0; c < brickColumnCount; c++) {
+        for (var r = 0; r < brickRowCount; r++) {
           if (bricks[c][r].status === 1) {
             var brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
-            var brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
-            bricks[c][r].x = brickX;
-            bricks[c][r].y = brickY;
-            ctx.beginPath();
-            ctx.roundRect(brickX, brickY, brickWidth, brickHeight, 4);
-            ctx.fillStyle = colors[r % colors.length];
-            ctx.fill();
-            ctx.closePath();
-          }
-        }
-      }
-    }
-
-    function drawBall() {
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.closePath();
-    }
-
-    function drawPaddle() {
-      ctx.beginPath();
-      ctx.roundRect(paddle.x, canvas.height - paddle.height - 12, paddle.width, paddle.height, 6);
-      ctx.fillStyle = "#04AA6D";
-      ctx.fill();
-      ctx.closePath();
-    }
-
-    function drawGameOver() {
-      ctx.fillStyle = "rgba(2, 6, 23, 0.82)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#f43f5e";
-      ctx.font = "bold 32px Arial";
-      ctx.textAlign = "center";
-      ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 15);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "18px Arial";
-      ctx.fillText("Final Score: " + score, canvas.width / 2, canvas.height / 2 + 20);
-    }
-
-    function loop() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawBricks();
-      drawBall();
-      drawPaddle();
-
-      if (gameOver) {
-        drawGameOver();
-        requestAnimationFrame(loop);
-        return;
-      }
-
-      collisionDetection();
-
-      if (ball.x + ball.dx > canvas.width - ball.radius || ball.radius > ball.x + ball.dx) {
-        ball.dx = -ball.dx;
-      }
-      if (ball.radius > ball.y + ball.dy) {
-        ball.dy = -ball.dy;
-      } else if (ball.y + ball.dy > canvas.height - ball.radius - 12) {
-        if (ball.x > paddle.x && paddle.x + paddle.width > ball.x) {
-          var hitPoint = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
-          ball.dx = hitPoint * 4.5;
-          ball.dy = -Math.abs(ball.dy);
-        } else if (ball.y + ball.dy > canvas.height - ball.radius) {
-          lives--;
-          updateHUD();
-          if (lives === 0) {
-            gameOver = true;
-          } else {
-            resetBallAndPaddle();
-          }
-        }
-      }
-
-      if (rightPressed && canvas.width - paddle.width > paddle.x) {
-        paddle.x += paddle.speed;
-      }
-      if (leftPressed && paddle.x > 0) {
-        paddle.x -= paddle.speed;
-      }
-
-      ball.x += ball.dx;
-      ball.y += ball.dy;
-
-      requestAnimationFrame(loop);
-    }
-
-    initBricks();
-    updateHUD();
-    loop();
-  </script>
-</body>
-</html>
